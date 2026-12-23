@@ -1,0 +1,60 @@
+# Makes the Mac app on one of GitHub's Macs from the same files as the newest Windows download, opens it to check it
+# works, and adds it to that release.
+name: Mac app
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - name: Take the app's files out of the Windows download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh release download "v$version" -p Freemax-Setup.exe -D /tmp/windows
+          command -v 7z || brew install sevenzip
+          tool=$(command -v 7z || command -v 7zz)
+          "$tool" x -y -o/tmp/windows/outer /tmp/windows/Freemax-Setup.exe > /dev/null
+          "$tool" x -y -o/tmp/windows/app "$(find /tmp/windows/outer -name 'app-64.7z')" > /dev/null
+          app=/tmp/windows/app/resources/app
+          test "$(node -p "require('$app/package.json').version")" = "$version"
+          for part in main.js updates.js mpv.js freeflixMedia.mjs preload.cjs preload-mac.cjs controls.html controls.cjs settings.json icon.png site; do cp -R "$app/$part" .; done
+          ls
+      - name: Build
+        run: node node_modules/electron-builder/cli.js --mac --publish never
+      - name: Install it from the disk image, as a person would
+        run: |
+          hdiutil attach release/Freemax.dmg -nobrowse -mountpoint /tmp/freemax-dmg
+          ls -la /tmp/freemax-dmg
+          cp -R /tmp/freemax-dmg/Freemax.app /Applications/
+          hdiutil detach /tmp/freemax-dmg
+          codesign --verify --deep --strict --verbose=2 /Applications/Freemax.app
+          lipo -archs /Applications/Freemax.app/Contents/MacOS/Freemax
+          defaults read /Applications/Freemax.app/Contents/Info LSMinimumSystemVersion
+          ls -la release/Freemax.dmg
+      - name: Open it and check it works
+        run: |
+          (sleep 14; screencapture -x screen.png) &
+          node check-mac.mjs /Applications/Freemax.app/Contents/MacOS/Freemax page.png
+          wait
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: |
+            screen.png
+            page.png
+          if-no-files-found: warn
+      - name: Add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$(node -p "require('./package.json').version")" release/Freemax.dmg --clobber

@@ -1,0 +1,93 @@
+{
+  "name": "freemax-desktop",
+  "productName": "Freemax",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Freemax",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "author": "Freemax",
+  "build": {
+    "appId": "app.freemax.desktop",
+    "productName": "Freemax",
+    "asar": false,
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "updates.js",
+      "mpv.js",
+      "freeflixMedia.mjs",
+      "preload.cjs",
+      "preload-mac.cjs",
+      "controls.html",
+      "controls.cjs",
+      "package.json",
+      "settings.json",
+      "icon.png",
+      "site/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "artifactName": "Freemax-Setup.${ext}",
+      "files": [
+        "player/**/*"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Freemax",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "public.app-category.entertainment",
+      "artifactName": "Freemax.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "title": "Freemax"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Desmondshah",
+      "repo": "freemax-downloads"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  }
+}
