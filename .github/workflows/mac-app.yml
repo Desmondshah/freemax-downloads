@@ -3,11 +3,15 @@
 name: Mac app
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Kind of Mac to build on
+        default: macos-26
 permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
